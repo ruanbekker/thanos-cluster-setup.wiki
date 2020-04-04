@@ -1,9 +1,20 @@
-## Components in Order
+(WIP: Don't use)
 
-1. Prometheus + Thanos Sidecar
-2. Thanos Store Gateway
-3. Thanos Compact
-4. Thanos Querier
+This setup guide will show you how to deploy a Highly Available Prometheus Setup with Unlimited Data Retention Capabilities on AWS S3 with the help of Thanos.
+
+We will have 4 Prometheus nodes (2x Amsterdam, 2x Frankfurt) with the Thanos Sidecar on each, a Thanos StoreGW, Thanos Querier and Thanos Compactor.
+
+## Components
+
+1. Prometheus 
+2. Thanos Sidecar
+3. Thanos Store Gateway
+4. Thanos Compactor
+5. Thanos Querier
+6. Alertmanager
+7. Grafana
+8. Loki
+9. Node-Exporter, Promtail on each node.
 
 ## Nodes used in this Setup
 
