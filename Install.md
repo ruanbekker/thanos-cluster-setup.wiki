@@ -106,3 +106,92 @@ Ensure that prometheus is running by using `systemctl status prometheus` and use
 
 ### Thanos Sidecar
 
+The Thanos Sidecar component of Thanos run with Prometheus on the same node. This allows the sidecar component to upload metrics to S3 and allow Thanos Queriers to query Prometheus data the StoreAPI.
+
+Create a S3 bucket on AWS, create a IAM User and allow that user permissions to Read/Write on the created S3 bucket and note down the AWS Access and Secret keys.
+
+Create the directories that Thanos will use:
+
+```
+mkdir -p /var/lib/thanos/data/store
+mkdir -p /var/lib/thanos/config
+```
+
+Download Thanos:
+
+```
+$ THANOS_VERSION="0.11.0"
+$ wget https://github.com/thanos-io/thanos/releases/download/v${THANOS_VERSION}/thanos-${THANOS_VERSION}.linux-amd64.tar.gz
+$ tar -xf thanos-${THANOS_VERSION}.linux-amd64.tar.gz
+$ mv thanos-${THANOS_VERSION}.linux-amd64/thanos /usr/local/bin/thanos
+$ chown prometheus:prometheus /usr/local/bin/thanos
+```
+
+Set the following values to your environment which we will use to create the bucket configuration for Thanos Sidecar:
+
+```
+export S3_ACCESS_KEY=x
+export S3_SECRET_KEY=x
+export S3_BUCKET=my.thanos.bucket
+export S3_ENDPOINT=s3.eu-west-1.amazonaws.com
+export S3_INSECURE="false"
+export S3_V2_SIGNATURE="true"
+```
+
+Create the bucket config:
+
+```
+$ cat > /var/lib/thanos/config/bucket.yml << EOF
+type: S3
+config:
+  bucket: $S3_BUCKET
+  endpoint: $S3_ENDPOINT
+  insecure: $S3_INSECURE
+  signature_version2: $S3_V2_SIGNATURE
+  access_key: $S3_ACCESS_KEY
+  secret_key: $S3_SECRET_KEY
+EOF
+```
+
+Change the ownership of the directories:
+
+```
+chown -R prometheus:prometheus /var/lib/thanos
+```
+
+Create the Thanos Sidecar systemd service file:
+
+```
+$ cat > /etc/systemd/system/thanos_sidecar.service << EOF
+[Unit]
+Description=Thanos-Sidecar
+Wants=network-online.target
+After=network-online.target prometheus.service
+
+[Service]
+User=prometheus
+Group=prometheus
+Type=simple
+ExecStart=/usr/local/bin/thanos \\
+    sidecar \\
+    --tsdb.path /var/lib/prometheus \\
+    --grpc-address 0.0.0.0:10901 \\
+    --http-address 0.0.0.0:10902 \\
+    --reloader.config-file /etc/prometheus/prometheus.yml \\
+    --prometheus.url http://127.0.0.1:9090 \\
+    --objstore.config-file /var/lib/thanos/config/bucket.yml
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+Reload the systemd daemon, enable and start the thanos sidecar:
+
+```
+$ systemctl daemon-reload
+$ systemctl enable thanos_sidecar
+$ systemctl start thanos_sidecar
+```
+
+Use `systemctl status thanos_sidecar` to verify that thanos sidecar is running and you can use `journalctl -u thanos_sidecar -f` to debug.
