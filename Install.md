@@ -7,11 +7,11 @@
 
 ## Nodes used in this Setup
 
-1. Prometheus/Sidecar Nodes:
-  1.1 prometheus-ams-0.domain.com (server1: Prometheus Node 0 in Amsterdam)
-  1.2 prometheus-ams-1.domain.com (server2: Prometheus Node 1 in Amsterdam)
-  1.3 prometheus-fra-0.domain.com (server3: Prometheus Node 0 in Frankfurt)
-  1.4 prometheus-fra-1.domain.com (server4: Prometheus Node 1 in Frankfurt)
+* Prometheus/Sidecar Nodes:
+  * prometheus-ams-0.domain.com (server1: Prometheus Node 0 in Amsterdam)
+  * prometheus-ams-1.domain.com (server2: Prometheus Node 1 in Amsterdam)
+  * prometheus-fra-0.domain.com (server3: Prometheus Node 0 in Frankfurt)
+  * prometheus-fra-1.domain.com (server4: Prometheus Node 1 in Frankfurt)
 
 ### Install Prometheus and Thanos Sidecar
 
