@@ -13,7 +13,7 @@
   * prometheus-fra-0.domain.com (server3: Prometheus Node 0 in Frankfurt)
   * prometheus-fra-1.domain.com (server4: Prometheus Node 1 in Frankfurt)
 
-### Install Prometheus and Thanos Sidecar
+## Install Prometheus and Thanos Sidecar
 
 In this section we will be installing and setting up prometheus and thanos sidecar. They will run both on the same node.
 
