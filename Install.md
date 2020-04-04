@@ -15,7 +15,11 @@
 
 ### Install Prometheus and Thanos Sidecar
 
-On `server1` with the hostname `prometheus-ams-0` we will install Prometheus:
+In this section we will be installing and setting up prometheus and thanos sidecar. They will run both on the same node.
+
+### Prometheus
+
+On `server1` with the hostname `prometheus-ams-0` we will install Prometheus with the following prometheus external labels: `cluster: amsterdam` and `replica: 0`:
 
 ```
 $ useradd --no-create-home --shell /bin/false prometheus
@@ -33,7 +37,7 @@ $ chown -R prometheus:prometheus /etc/prometheus/consoles /etc/prometheus/consol
 $ rm -rf prometheus-${PROMETHEUS_VERSION}.linux-amd64*
 ```
 
-Now we need to create the prometheus config, but we need to inform prometheus to scrape both `prometheus-ams-0.domain.com` and `prometheus-ams-1.domain.com`:
+Now we need to create the prometheus config, but we need to inform prometheus to scrape itself `prometheus-ams-0.domain.com` and our other node in the amsterdam datacenter `prometheus-ams-1.domain.com`:
 
 ```
 cat > /etc/prometheus/prometheus.yml << EOF
@@ -50,3 +54,55 @@ scrape_configs:
       - targets: ['prometheus-ams-0.domain.com:9090', 'prometheus-ams-1.domain.com:9090']
 EOF
 ```
+
+Once your config is written, change the ownership to `prometheus`:
+
+```
+$ chown prometheus:prometheus /etc/prometheus/prometheus.yml
+```
+
+Next we need to create the systemd service file for prometheus.
+
+You will notice that we are setting `--storage.tsdb.min-block-duration` and `--storage.tsdb.max-block-duration` to equal values, this is so that we disable local compaction in order to use Thanos sidecar upload.
+
+The `--web.enable-admin-api` flag allows sidecar to get metadata from Prometheus like external labels. The `--web.enable-lifecycle` flag allows sidecar reloading features. 
+
+```
+$ cat > /etc/systemd/system/prometheus.service << EOF
+[Unit]
+Description=Prometheus
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=prometheus
+Group=prometheus
+Type=simple
+ExecStart=/usr/local/bin/prometheus \\
+    --config.file /etc/prometheus/prometheus.yml \\
+    --storage.tsdb.path /var/lib/prometheus/ \\
+    --storage.tsdb.min-block-duration=2h \\
+    --storage.tsdb.max-block-duration=2h \\
+    --web.console.templates=/etc/prometheus/consoles \\
+    --web.console.libraries=/etc/prometheus/console_libraries \\
+    --web.listen-address=:9090 \\
+    --web.enable-lifecycle \\
+    --web.enable-admin-api 
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+After the service file has been written, reload the systemd daemon and enable the prometheus service:
+
+```
+$ systemctl daemon-reload
+$ systemctl enable prometheus
+$ systemctl start prometheus
+```
+
+Ensure that prometheus is running by using `systemctl status prometheus` and use `journalctl -u prometheus -f` to debug.
+
+### Thanos Sidecar
+
